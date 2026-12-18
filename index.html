@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>아침 브리핑</title>
+<meta name="description" content="지과장이 매일 아침 정리하는 브리핑(날씨·캘린더·할 일·중요 메일·마감/체크포인트)을 한 화면에서 보는 개인 대시보드.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F4F6F8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --bg:#F4F6F8;
+    --surface:#FFFFFF;
+    --surface-2:#F7F9FA;
+    --ink:#191F28;
+    --ink-2:#454F5B;
+    --ink-3:#6B7684;
+    --line:#E5E9EE;
+    --line-soft:#EEF1F4;
+    --line-strong:#D5DBE2;
+    --accent:#334155;
+    --accent-strong:#1E293B;
+    --accent-soft:rgba(51,65,85,.07);
+    --accent-soft-2:rgba(51,65,85,.13);
+    --accent-line:rgba(51,65,85,.20);
+    --cal-personal:#5B6B8C;
+    --cal-personal-soft:rgba(91,107,140,.12);
+    --cal-work:#3F6470;
+    --cal-work-soft:rgba(63,100,112,.12);
+    --cal-family:#8A6A4F;
+    --cal-family-soft:rgba(138,106,79,.13);
+    --warn:#8C5A47;
+    --warn-soft:rgba(140,90,71,.10);
+    --note:#7A6337;
+    --note-soft:rgba(122,99,55,.11);
+    --ok:#0E7A4F;
+    --ok-soft:rgba(14,122,79,.09);
+    --overlay:rgba(15,20,28,.42);
+    --shadow-drawer:0 24px 48px rgba(17,24,39,.18);
+    color-scheme:light;
+  }
+  [data-theme="dark"]{
+    --bg:#101214;
+    --surface:#17191C;
+    --surface-2:#1E2126;
+    --ink:#F2F4F6;
+    --ink-2:#C2CAD2;
+    --ink-3:#8E98A3;
+    --line:#2A2F36;
+    --line-soft:#22262C;
+    --line-strong:#3A4048;
+    --accent:#A9B5C4;
+    --accent-strong:#E2E8F0;
+    --accent-soft:rgba(169,181,196,.14);
+    --accent-soft-2:rgba(169,181,196,.22);
+    --accent-line:rgba(169,181,196,.28);
+    --cal-personal:#A3B4D6;
+    --cal-personal-soft:rgba(163,180,214,.16);
+    --cal-work:#92BCC9;
+    --cal-work-soft:rgba(146,188,201,.16);
+    --cal-family:#D1AE8E;
+    --cal-family-soft:rgba(209,174,142,.16);
+    --warn:#D9A18F;
+    --warn-soft:rgba(217,161,143,.14);
+    --note:#C9B48A;
+    --note-soft:rgba(201,180,138,.14);
+    --ok:#4ADE9B;
+    --ok-soft:rgba(74,222,155,.12);
+    --overlay:rgba(0,0,0,.62);
+    --shadow-drawer:0 24px 48px rgba(0,0,0,.55);
+    color-scheme:dark;
+  }
+
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+    font-size:16px; line-height:1.55; letter-spacing:-.01em;
+    -webkit-font-smoothing:antialiased;
+    word-break:keep-all;
+    overflow-wrap:break-word;
+    min-height:100vh;
+    transition:background-color .2s ease, color .2s ease;
+  }
+  body.is-locked{overflow:hidden}
+  button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  a{color:inherit;text-decoration:none}
+  h1,h2,h3,p,ul,ol,dl,dd,dt{margin:0;padding:0}
+  ul,ol{list-style:none}
+  svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
+  .spacer{flex:1}
+  .num{font-variant-numeric:tabular-nums}
+
+  /* ---------- topbar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:30;
+    background:color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter:saturate(180%) blur(14px);
+    -webkit-backdrop-filter:saturate(180%) blur(14px);
+    border-bottom:1px solid var(--line);
+    padding-top:env(safe-area-inset-top);
+  }
+  .topbar-inner{max-width:1180px; margin:0 auto; padding:10px 24px; display:flex; align-items:center; gap:10px}
+  .brand{display:flex; align-items:center; gap:11px; min-width:0}
+  .brand-mark{
+    flex:none; width:36px; height:36px; border-radius:10px;
+    background:var(--accent-soft); color:var(--accent);
+    border:1px solid var(--accent-line);
+    display:grid; place-items:center;
+  }
+  .brand-mark svg{width:20px; height:20px}
+  .brand-text{min-width:0}
+  .brand h1{font-size:19px; font-weight:800; letter-spacing:-.03em; line-height:1.25; white-space:nowrap}
+  .brand-sub{font-size:12.5px; color:var(--ink-3); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    height:42px; padding:0 15px; border-radius:12px;
+    border:1px solid var(--accent-line); background:var(--accent-soft); color:var(--accent-strong);
+    font-size:14.5px; font-weight:700; letter-spacing:-.01em; white-space:nowrap;
+    transition:background-color .14s ease, border-color .14s ease, transform .1s ease;
+  }
+  .btn:hover{background:var(--accent-soft-2); border-color:var(--accent-line)}
+  .btn:active{transform:scale(.97)}
+  .btn svg{width:16px; height:16px}
+  .btn.sm{height:34px; padding:0 12px; border-radius:10px; font-size:13.5px}
+  .btn.plain{background:transparent; border-color:var(--line); color:var(--ink-2)}
+  .btn.plain:hover{background:var(--surface-2); border-color:var(--line-strong); color:var(--ink)}
+
+  .icon-btn{
+    flex:none; width:42px; height:42px; border-radius:12px;
+    display:grid; place-items:center;
+    border:1px solid var(--line); background:var(--surface); color:var(--ink-2);
+    transition:background-color .14s ease, border-color .14s ease, transform .1s ease;
+  }
+  .icon-btn:hover{background:var(--surface-2); border-color:var(--line-strong); color:var(--ink)}
+  .icon-btn:active{transform:scale(.96)}
+  .icon-btn svg{width:20px; height:20px}
+  .ico-sun{display:none}
+  [data-theme="dark"] .ico-sun{display:block}
+  [data-theme="dark"] .ico-moon{display:none}
+
+  /* ---------- layout ---------- */
+  .wrap{max-width:1180px; margin:0 auto; padding:18px 24px 56px}
+  .error-box{
+    margin-top:16px; padding:16px 18px; border:1px solid var(--line-strong); border-radius:14px;
+    background:var(--surface); font-size:14.5px; color:var(--ink-2);
+  }
+  .error-box b{display:block; color:var(--ink); margin-bottom:2px}
+
+  .hero{margin-top:6px; padding-bottom:16px; border-bottom:1px solid var(--line)}
+  .hero-head{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap}
+  .hero-date{font-size:28px; font-weight:800; letter-spacing:-.04em; line-height:1.2}
+  .hero-date .thin{font-weight:400; color:var(--ink-3); font-size:19px; margin-left:3px; letter-spacing:-.02em}
+  .hero-range{font-size:13px; color:var(--ink-3); margin-left:auto}
+  .hero-stats{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:14px}
+  .hstat{display:flex; flex-direction:column; padding:2px 16px; border-left:1px solid var(--line); min-width:0}
+  .hstat:first-child{border-left:0; padding-left:0}
+  .hstat .hnum{font-size:24px; font-weight:800; letter-spacing:-.03em; line-height:1.2}
+  .hstat .hnum em{font-style:normal; font-size:13.5px; font-weight:500; color:var(--ink-3); margin-left:2px; letter-spacing:-.01em}
+  .hstat .hlabel{font-size:13px; color:var(--ink-3); margin-top:1px}
+  .hstat.is-warn .hnum{color:var(--warn)}
+
+  .grid{display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); column-gap:40px; align-items:start}
+  .col{min-width:0}
+
+  .block{margin-top:26px}
+  .block-head{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--line)}
+  .block-head h2{font-size:19px; font-weight:800; letter-spacing:-.03em; line-height:1.3; display:flex; align-items:center; gap:8px}
+  .block-head h2 svg{width:19px; height:19px; color:var(--ink-3); flex:none}
+  .block-head h2 em{font-style:normal; font-weight:500; font-size:14px; color:var(--ink-3); margin-left:1px}
+  .block-meta{margin-left:auto; font-size:12.5px; color:var(--ink-3); text-align:right}
+  .block-meta .prog{color:var(--accent-strong); font-weight:700}
+
+  .pill{
+    display:inline-flex; align-items:center; gap:4px;
+    padding:1px 8px; border-radius:999px;
+    font-size:12px; font-weight:700; line-height:1.65; letter-spacing:-.01em; white-space:nowrap;
+    vertical-align:baseline;
+  }
+  .pill.ok{background:var(--ok-soft); color:var(--ok)}
+  .pill.warn{background:var(--warn-soft); color:var(--warn)}
+  .pill.note{background:var(--note-soft); color:var(--note)}
+  .pill.accent{background:var(--accent-soft); color:var(--accent-strong)}
+  .pill.plain{background:var(--surface-2); color:var(--ink-2)}
+
+  .fineprint{margin-top:12px; font-size:12.5px; color:var(--ink-3); line-height:1.55}
+
+  /* ---------- priority ---------- */
+  .priority{display:grid; grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pri{display:flex; align-items:flex-start; gap:12px; padding:14px 18px 4px 0; min-width:0}
+  .pri + .pri{border-left:1px solid var(--line); padding-left:18px}
+  .pri:last-child{padding-right:0}
+  .pri-rank{
+    flex:none; width:28px; height:28px; border-radius:8px;
+    background:var(--accent-soft); border:1px solid var(--accent-line); color:var(--accent-strong);
+    display:grid; place-items:center; font-size:14px; font-weight:800; line-height:1;
+  }
+  .pri-body{flex:1; min-width:0}
+  .pri-title{font-size:17px; font-weight:700; letter-spacing:-.02em; line-height:1.42}
+  .pri-meta{display:flex; align-items:center; gap:6px 8px; flex-wrap:wrap; margin-top:6px; font-size:13px; color:var(--ink-3)}
+  .pri-time{font-variant-numeric:tabular-nums}
+  .tick{
+    flex:none; width:28px; height:28px; border-radius:999px;
+    border:1.5px solid var(--line-strong); background:transparent; color:transparent;
+    display:grid; place-items:center;
+    transition:background-color .14s ease, border-color .14s ease, color .14s ease, transform .1s ease;
+  }
+  .tick:hover{border-color:var(--accent); background:var(--accent-soft)}
+  .tick:active{transform:scale(.92)}
+  .tick svg{width:15px; height:15px; stroke-width:2.4}
+  .is-done .tick{background:var(--accent-soft); border-color:var(--accent-line); color:var(--accent-strong)}
+  .is-done .pri-title,
+  .is-done .task-title,
+  .is-done .chk-label{color:var(--ink-3); text-decoration:line-through; text-decoration-thickness:1px; text-decoration-color:var(--line-strong)}
+
+  /* ---------- calendar ---------- */
+  .cal-legend{display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:10px 0 2px; font-size:12.5px; color:var(--ink-2); font-weight:600}
+  .cal-key{display:inline-flex; align-items:center; gap:6px}
+  .cal-key i{width:8px; height:8px; border-radius:50%; background:currentColor; flex:none}
+  .cal-key.personal{color:var(--cal-personal)}
+  .cal-key.work{color:var(--cal-work)}
+  .cal-key.family{color:var(--cal-family)}
+
+  .day{padding:12px 0 4px}
+  .day + .day{border-top:1px solid var(--line-soft)}
+  .day-head{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .day-label{font-size:13px; font-weight:800; padding:2px 9px; border-radius:999px; background:var(--accent-soft); color:var(--accent-strong); line-height:1.5}
+  .day-date{font-size:15px; font-weight:700; color:var(--ink-2); font-variant-numeric:tabular-nums}
+  .day-counts{display:flex; gap:6px; margin-left:auto; flex-wrap:wrap}
+  .dcount{
+    display:inline-flex; align-items:center; gap:5px;
+    font-size:12.5px; font-weight:700; padding:2px 9px; border-radius:999px;
+    background:var(--surface-2); color:var(--ink-2); line-height:1.5;
+  }
+  .dcount i{width:6px; height:6px; border-radius:50%; background:currentColor; flex:none}
+  .dcount.personal{background:var(--cal-personal-soft); color:var(--cal-personal)}
+  .dcount.work{background:var(--cal-work-soft); color:var(--cal-work)}
+  .dcount.family{background:var(--cal-family-soft); color:var(--cal-family)}
+  .dcount.zero{opacity:.42; font-weight:600}
+
+  .events{margin-top:2px}
+  .event{display:flex; align-items:flex-start; gap:14px; padding:10px 0}
+  .event + .event{border-top:1px solid var(--line-soft)}
+  .event-time{flex:none; width:92px; display:flex; flex-direction:column; line-height:1.5; font-variant-numeric:tabular-nums}
+  .event-time b{font-size:14.5px; font-weight:700; color:var(--ink-2)}
+  .event-time .end{font-size:12.5px; color:var(--ink-3); font-weight:500}
+  .event-body{flex:1; min-width:0}
+  .event-title{font-size:16.5px; font-weight:700; letter-spacing:-.02em; line-height:1.45}
+  .event-meta{display:flex; align-items:center; gap:6px 8px; flex-wrap:wrap; margin-top:4px; font-size:12.5px; color:var(--ink-3)}
+  .event-note{margin-top:3px; font-size:12.5px; color:var(--ink-3)}
+  .cal-tag{
+    display:inline-flex; align-items:center; gap:5px;
+    font-size:12px; font-weight:700; padding:1px 8px; border-radius:999px; line-height:1.65; white-space:nowrap;
+    background:var(--surface-2); color:var(--ink-2);
+  }
+  .cal-tag::before{content:""; width:6px; height:6px; border-radius:50%; background:currentColor}
+  .cal-tag.personal{background:var(--cal-personal-soft); color:var(--cal-personal)}
+  .cal-tag.work{background:var(--cal-work-soft); color:var(--cal-work)}
+  .cal-tag.family{background:var(--cal-family-soft); color:var(--cal-family)}
+
+  /* ---------- tasks ---------- */
+  .task-day{display:flex; align-items:center; gap:8px; padding:12px 0 2px; font-size:14.5px; font-weight:650; color:var(--ink-2)}
+  .task-sub{display:flex; align-items:center; gap:8px; padding:12px 0 2px; font-size:13px; font-weight:700; color:var(--ink-2); border-top:1px solid var(--line-soft); margin-top:10px}
+  .task-sub em{font-style:normal; font-weight:500; color:var(--ink-3)}
+  .task{display:flex; align-items:flex-start; gap:12px; padding:11px 0}
+  .task + .task{border-top:1px solid var(--line-soft)}
+  .task-body{flex:1; min-width:0}
+  .task-title{font-size:16px; font-weight:650; letter-spacing:-.015em; line-height:1.45}
+  .task-meta{display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-top:3px; font-size:12.5px; color:var(--ink-3)}
+  .due{font-weight:700; color:var(--warn); font-variant-numeric:tabular-nums}
+
+  /* ---------- weather ---------- */
+  .wx-now{display:flex; align-items:flex-start; gap:16px; padding:14px 0 12px; border-bottom:1px solid var(--line-soft)}
+  .wx-temp{font-size:56px; font-weight:800; letter-spacing:-.05em; line-height:1; font-variant-numeric:tabular-nums; flex:none}
+  .wx-temp span{font-size:21px; font-weight:600; color:var(--ink-3); margin-left:2px; letter-spacing:-.02em}
+  .wx-now-body{padding-top:3px; min-width:0}
+  .wx-cond{font-size:18px; font-weight:750; letter-spacing:-.02em; line-height:1.3}
+  .wx-hl{font-size:14px; color:var(--ink-2); margin-top:3px; font-variant-numeric:tabular-nums}
+  .wx-hl .sep{color:var(--line-strong); margin:0 5px}
+  .wx-facts{font-size:13px; color:var(--ink-3); margin-top:2px}
+  .wx-time{margin-left:auto; font-size:12px; color:var(--ink-3); padding-top:5px; white-space:nowrap}
+  .wx-rows > div{display:grid; grid-template-columns:64px minmax(0,1fr); gap:10px; padding:10px 0; border-bottom:1px solid var(--line-soft)}
+  .wx-rows > div:last-child{border-bottom:0; padding-bottom:2px}
+  .wx-rows dt{font-size:12.5px; font-weight:700; color:var(--ink-3); padding-top:1px}
+  .wx-rows dd{font-size:14.5px; line-height:1.55; color:var(--ink-2); min-width:0}
+  .wx-rows dd b{font-weight:700; color:var(--ink)}
+  .wx-rows dd small{display:block; font-size:12.5px; color:var(--ink-3); margin-top:3px; line-height:1.5}
+
+  /* ---------- mail ---------- */
+  .mails{display:flex; flex-direction:column; padding-top:4px}
+  .mail-item{display:flex; flex-direction:column; gap:5px; padding:12px 0; border-bottom:1px solid var(--line-soft)}
+  .mail-item:last-child{border-bottom:0}
+  .mail-top{display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0}
+  .mail-sender{font-size:14.5px; font-weight:750; color:var(--ink)}
+  .mail-addr{font-size:12px; color:var(--ink-3); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .mail-time{margin-left:auto; font-size:12px; color:var(--ink-3); white-space:nowrap; font-variant-numeric:tabular-nums}
+  .mail-subject{font-size:15.5px; font-weight:650; letter-spacing:-.015em; line-height:1.45; display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+  .mail-summary{font-size:14px; color:var(--ink-2); line-height:1.55}
+  .mail-action{font-size:13px; color:var(--ink-2); display:flex; align-items:flex-start; gap:7px; line-height:1.5}
+  .mail-action .pill{flex:none; margin-top:1px}
+
+  /* ---------- checkpoints ---------- */
+  .chks{display:flex; flex-direction:column}
+  .chk{display:flex; align-items:flex-start; gap:12px; padding:11px 0; border-bottom:1px solid var(--line-soft)}
+  .chk:first-child{padding-top:12px}
+  .chk:last-child{border-bottom:0}
+  .chk-body{flex:1; min-width:0}
+  .chk-label{font-size:15.5px; font-weight:650; letter-spacing:-.015em; line-height:1.45}
+  .chk-meta{display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:4px; font-size:12.5px; color:var(--ink-3); line-height:1.5}
+
+  /* ---------- footer ---------- */
+  .foot{
+    margin-top:40px; padding-top:14px; border-top:1px solid var(--line);
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    font-size:12.5px; color:var(--ink-3);
+  }
+  .foot a{color:var(--ink-2); text-decoration:underline; text-underline-offset:2px}
+  .foot a:hover{color:var(--ink)}
+  .foot .dot{color:var(--line-strong)}
+
+  /* ---------- drawer ---------- */
+  .scrim{
+    position:fixed; inset:0; z-index:40;
+    background:var(--overlay); opacity:0;
+    transition:opacity .2s ease;
+  }
+  .scrim.is-on{opacity:1}
+  .drawer{
+    position:fixed; top:0; right:0; bottom:0; z-index:50;
+    width:min(560px, 94vw);
+    background:var(--surface);
+    border-left:1px solid var(--line);
+    box-shadow:var(--shadow-drawer);
+    display:flex; flex-direction:column;
+    transform:translateX(105%);
+    visibility:hidden;
+    transition:transform .28s cubic-bezier(.22,.8,.3,1), visibility 0s linear .28s;
+    will-change:transform;
+  }
+  .drawer.is-on{transform:translateX(0); visibility:visible; transition:transform .28s cubic-bezier(.22,.8,.3,1), visibility 0s}
+  .drawer.is-dragging{transition:none}
+  .drawer-head{
+    flex:none; display:flex; align-items:center; gap:10px;
+    padding:14px 18px; padding-top:calc(14px + env(safe-area-inset-top));
+    border-bottom:1px solid var(--line); background:var(--surface);
+    cursor:grab; user-select:none; -webkit-user-select:none; touch-action:none;
+  }
+  .drawer-head:active{cursor:grabbing}
+  .drawer-grip{display:none}
+  .drawer-head-text{min-width:0; flex:1}
+  .drawer-title{font-size:16.5px; font-weight:800; letter-spacing:-.02em; line-height:1.3}
+  .drawer-sub{font-size:12.5px; color:var(--ink-3); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .drawer-body{
+    padding:16px 20px 28px; overflow-y:auto; overscroll-behavior:contain; flex:1;
+    display:flex; flex-direction:column; gap:16px;
+  }
+  .md{font-size:14.5px; line-height:1.65; color:var(--ink-2)}
+  .md h1{font-size:19px; font-weight:800; letter-spacing:-.03em; color:var(--ink); line-height:1.35}
+  .md h2{font-size:15px; font-weight:800; letter-spacing:-.02em; color:var(--ink); margin:14px 0 2px; padding-bottom:6px; border-bottom:1px solid var(--line-soft)}
+  .md p{font-size:13px; color:var(--ink-3); line-height:1.55}
+  .md ul, .md ol{display:flex; flex-direction:column; gap:5px; margin-top:4px}
+  .md ul li{position:relative; padding-left:12px}
+  .md ul li::before{content:""; position:absolute; left:2px; top:.72em; width:4px; height:4px; border-radius:50%; background:var(--line-strong)}
+  .md ul li.sub{padding-left:24px; color:var(--ink)}
+  .md ul li.sub::before{left:14px; top:.82em; width:4px; height:4px; background:transparent; border:1px solid var(--line-strong)}
+  .md ol{padding-left:20px; list-style:decimal}
+  .md ol li{padding-left:2px}
+  .md ol li::marker{color:var(--ink-3); font-weight:700}
+  .drawer-foot{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding-top:12px; border-top:1px solid var(--line-soft); margin-top:auto}
+  .drawer-foot-note{font-size:12px; color:var(--ink-3)}
+
+  /* ---------- responsive ---------- */
+  @media (min-width: 961px){
+    .chks{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:36px}
+    .chk{padding:12px 0}
+  }
+  @media (max-width: 960px){
+    .grid{grid-template-columns:minmax(0,1fr); column-gap:0}
+  }
+  @media (max-width: 760px){
+    .wrap{padding:14px 16px 48px}
+    .topbar-inner{padding:9px 16px}
+    .hero-date{font-size:24px}
+    .hero-range{margin-left:0; width:100%}
+    .hero-stats{grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:12px}
+    .hstat:nth-child(3){border-left:0; padding-left:0}
+    .hstat:nth-child(n+3){padding-top:12px; border-top:1px solid var(--line-soft)}
+    .priority{grid-template-columns:minmax(0,1fr)}
+    .pri{padding:14px 12px 2px 0}
+    .pri + .pri{border-left:0; border-top:1px solid var(--line-soft); padding-left:0}
+    .pri:last-child{padding-bottom:0}
+    .event{gap:10px}
+    .event-time{width:80px}
+    .day-counts{margin-left:0; width:100%; margin-top:2px}
+    .block-meta{margin-left:0; width:100%; text-align:left}
+  }
+  @media (max-width: 700px){
+    .drawer{
+      top:auto; left:0; right:0; width:auto; max-height:88vh;
+      border-left:0; border-top:1px solid var(--line);
+      border-radius:18px 18px 0 0;
+      transform:translateY(105%);
+    }
+    .drawer.is-on{transform:translateY(0)}
+    .drawer-head{padding:20px 16px 12px; border-radius:18px 18px 0 0}
+    .drawer-grip{display:block; position:absolute; left:50%; top:8px; transform:translateX(-50%); width:38px; height:4px; border-radius:999px; background:var(--line-strong)}
+    .drawer-body{padding:14px 16px calc(24px + env(safe-area-inset-bottom))}
+    .wx-temp{font-size:52px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none!important; animation:none!important}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </span>
+      <div class="brand-text">
+        <h1>아침 브리핑</h1>
+        <div class="brand-sub" id="brandSub">불러오는 중…</div>
+      </div>
+    </div>
+    <span class="spacer"></span>
+    <button class="btn" id="rawBtn" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/></svg>
+      원문
+    </button>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="다크 모드로 전환" title="라이트 / 다크">
+      <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
+      <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.3 4.3l1.4 1.4M18.3 18.3l1.4 1.4M2.5 12h2M19.5 12h2M4.3 19.7l1.4-1.4M18.3 5.7l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="error-box" id="errorBox" hidden>
+    <b>브리핑 데이터를 불러오지 못했습니다.</b>
+    <span id="errorMsg"></span>
+  </div>
+
+  <section class="hero" id="hero">
+    <div class="hero-head">
+      <h2 class="hero-date" id="heroDate">아침 브리핑</h2>
+      <p class="hero-range" id="heroRange"></p>
+    </div>
+    <div class="hero-stats" id="heroStats"></div>
+  </section>
+
+  <section class="block" id="priorityBlock">
+    <div class="block-head">
+      <h2>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 5h12l-2.5 4L17 13H5"/></svg>
+        오늘 우선 처리 <em id="priorityCount"></em>
+      </h2>
+      <span class="block-meta" id="metaPriority"></span>
+    </div>
+    <ol class="priority" id="priorityList"></ol>
+  </section>
+
+  <div class="grid">
+    <div class="col col-main">
+      <section class="block" id="calendarBlock">
+        <div class="block-head">
+          <h2>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+            캘린더
+          </h2>
+          <span class="block-meta">개인 · 뉴랑 디자인 · 가족</span>
+        </div>
+        <div class="cal-legend" id="calLegend" aria-label="캘린더 구분"></div>
+        <div id="calendarList"></div>
+      </section>
+
+      <section class="block" id="tasksBlock">
+        <div class="block-head">
+          <h2>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.4l2.4 2.4 4.6-4.8"/></svg>
+            할 일 <em id="taskCount"></em>
+          </h2>
+          <span class="block-meta" id="metaTasks"></span>
+        </div>
+        <div id="tasksBody"></div>
+      </section>
+    </div>
+
+    <div class="col col-side">
+      <section class="block" id="weatherBlock">
+        <div class="block-head">
+          <h2>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="6.5" r="2"/><path d="M8 2.5v.6M4.4 3.4l.5.5M2.5 6.5H3M9 19h8.6a3.2 3.2 0 0 0 .3-6.4A5 5 0 0 0 8.4 10.1 4 4 0 0 0 9 19z"/></svg>
+            날씨
+          </h2>
+          <span class="block-meta" id="wxLoc"></span>
+        </div>
+        <div id="weatherBody"></div>
+      </section>
+
+      <section class="block" id="mailBlock">
+        <div class="block-head">
+          <h2>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.5l8 6 8-6"/></svg>
+            중요 메일 <em id="mailCount"></em>
+          </h2>
+          <span class="block-meta" id="mailMeta"></span>
+        </div>
+        <div id="mailBody"></div>
+      </section>
+
+    </div>
+  </div>
+
+  <section class="block" id="checkBlock">
+    <div class="block-head">
+      <h2>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+        마감 · 체크포인트
+      </h2>
+      <span class="block-meta" id="metaCheck"></span>
+    </div>
+    <ul class="chks" id="checkList"></ul>
+  </section>
+
+  <footer class="foot" id="foot"></footer>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true">
+  <div class="drawer-head" id="drawerHead" title="오른쪽 또는 아래로 밀어 닫기">
+    <span class="drawer-grip" aria-hidden="true"></span>
+    <div class="drawer-head-text">
+      <div class="drawer-title" id="drawerTitle">아침 브리핑 원문</div>
+      <div class="drawer-sub" id="drawerSub"></div>
+    </div>
+    <button class="btn sm" id="drawerClose" type="button">닫기</button>
+  </div>
+  <div class="drawer-body">
+    <div class="md" id="drawerMd"></div>
+    <div class="drawer-foot" id="drawerFoot"></div>
+  </div>
+</aside>
+
+<noscript>
+  <div class="wrap"><div class="error-box"><b>JavaScript가 꺼져 있어 데이터를 표시할 수 없습니다.</b>브라우저에서 JavaScript를 허용해 주세요.</div></div>
+</noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  var WD = { '월': '월요일', '화': '화요일', '수': '수요일', '목': '목요일', '금': '금요일', '토': '토요일', '일': '일요일' };
+  var TICK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
+
+  var THEME_KEY = 'morning-briefing-theme';
+  var data = null;
+  var checkState = {};
+  var checkKey = '';
+
+  /* ---------- theme ---------- */
+  function applyTheme(t) {
+    var dark = t === 'dark';
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    var btn = $('#themeBtn');
+    if (btn) btn.setAttribute('aria-label', dark ? '라이트 모드로 전환' : '다크 모드로 전환');
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#101214' : '#F4F6F8');
+  }
+  var storedTheme = null;
+  try { storedTheme = localStorage.getItem(THEME_KEY); } catch (e) {}
+  applyTheme(storedTheme === 'dark' ? 'dark' : 'light');
+  $('#themeBtn').addEventListener('click', function () {
+    var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+  });
+
+  /* ---------- checks (local only) ---------- */
+  function loadChecks() {
+    try { return JSON.parse(localStorage.getItem(checkKey) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function saveChecks() {
+    try { localStorage.setItem(checkKey, JSON.stringify(checkState)); } catch (e) {}
+  }
+  function isDone(id) { return !!checkState[id]; }
+  function toggleCheck(id) {
+    if (checkState[id]) delete checkState[id]; else checkState[id] = 1;
+    saveChecks();
+    var sel = (window.CSS && CSS.escape) ? CSS.escape(id) : id.replace(/"/g, '\\"');
+    $$('[data-item="' + sel + '"]').forEach(function (el) { el.classList.toggle('is-done', isDone(id)); });
+    $$('[data-tick="' + sel + '"]').forEach(function (b) { b.setAttribute('aria-pressed', String(isDone(id))); });
+    renderMeta();
+  }
+
+  /* ---------- helpers ---------- */
+  function calName(key) {
+    var list = (data && data.calendars && data.calendars.legend) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].key === key) return list[i].name;
+    return key;
+  }
+  function calTag(key) {
+    return '<span class="cal-tag ' + esc(key) + '">' + esc(calName(key)) + '</span>';
+  }
+  function daysBetween(due, today) {
+    var t = Date.parse(today + 'T00:00:00Z');
+    var d = Date.parse(due + 'T00:00:00Z');
+    if (isNaN(t) || isNaN(d)) return 0;
+    return Math.round((t - d) / 86400000);
+  }
+  function shortDate(iso) {
+    var p = String(iso || '').split('-');
+    return p.length === 3 ? (parseInt(p[1], 10) + '.' + p[2]) : iso;
+  }
+  function tonePill(tone) {
+    if (tone === 'overdue') return 'warn';
+    if (tone === 'verify') return 'note';
+    if (tone === 'time') return 'accent';
+    return 'plain';
+  }
+  function progress(ids) {
+    var n = 0;
+    ids.forEach(function (id) { if (isDone(id)) n++; });
+    return { done: n, total: ids.length };
+  }
+  function metaHTML(p, tail) {
+    var lead = p.done ? '<span class="prog">' + p.done + '/' + p.total + ' 완료</span> · ' : '';
+    return lead + esc(tail);
+  }
+  function tickBtn(id, label) {
+    return '<button class="tick" type="button" data-tick="' + esc(id) + '" aria-pressed="' + isDone(id) + '" aria-label="' + esc(label) + ' 완료 표시">' + TICK_SVG + '</button>';
+  }
+
+  /* ---------- render ---------- */
+  function renderHero() {
+    $('#brandSub').textContent = data.date.replace(/-/g, '.') + '. ' + data.weekday + ' · ' + data.author + ' ' + data.generatedTime;
+    $('#heroDate').innerHTML = parseInt(data.date.slice(5, 7), 10) + '월 ' + parseInt(data.date.slice(8, 10), 10) + '일 <span class="thin">' + esc(WD[data.weekday] || data.weekday) + '</span>';
+    $('#heroRange').textContent = '조회 범위 ' + data.range;
+
+    var today = data.calendars.days[0] || { events: [] };
+    var stats = [
+      { n: today.events.length, label: '오늘 일정' },
+      { n: data.priority.length, label: '우선 처리' },
+      { n: data.tasks.overdue.length, label: '기한 경과 할 일', warn: true },
+      { n: data.mail.items.length, label: '확인 필요 메일' }
+    ];
+    $('#heroStats').innerHTML = stats.map(function (s) {
+      return '<div class="hstat' + (s.warn ? ' is-warn' : '') + '"><span class="hnum">' + s.n + '<em>건</em></span><span class="hlabel">' + esc(s.label) + '</span></div>';
+    }).join('');
+  }
+
+  function renderPriority() {
+    $('#priorityCount').textContent = data.priority.length + '건';
+    $('#priorityList').innerHTML = data.priority.map(function (p) {
+      var tag = p.kind ? '<span class="pill warn">' + esc(p.kind) + '</span>' : (p.calendar ? calTag(p.calendar) : '');
+      return '<li class="pri' + (isDone(p.id) ? ' is-done' : '') + '" data-item="' + esc(p.id) + '">' +
+        '<span class="pri-rank">' + esc(p.rank) + '</span>' +
+        '<div class="pri-body">' +
+          '<div class="pri-title">' + esc(p.title) + '</div>' +
+          '<div class="pri-meta">' + tag + '<span class="pri-time">' + esc(p.time) + '</span></div>' +
+        '</div>' +
+        tickBtn(p.id, p.title) +
+      '</li>';
+    }).join('');
+  }
+
+  function renderCalendars() {
+    $('#calLegend').innerHTML = data.calendars.legend.map(function (c) {
+      return '<span class="cal-key ' + esc(c.key) + '"><i></i>' + esc(c.name) + '</span>';
+    }).join('');
+
+    $('#calendarList').innerHTML = data.calendars.days.map(function (day) {
+      var counts = {};
+      data.calendars.legend.forEach(function (c) { counts[c.key] = 0; });
+      (day.events || []).forEach(function (e) { counts[e.calendar] = (counts[e.calendar] || 0) + 1; });
+      var chips = data.calendars.legend.map(function (c) {
+        return '<span class="dcount ' + esc(c.key) + (counts[c.key] ? '' : ' zero') + '"><i></i>' + esc(c.name) + ' ' + counts[c.key] + '</span>';
+      }).join('');
+      var evs = (day.events || []).map(function (e) {
+        var time = e.allDay
+          ? '<div class="event-time"><b>종일</b></div>'
+          : '<div class="event-time"><b>' + esc(e.start) + '</b><span class="end">– ' + esc(e.end) + '</span></div>';
+        return '<li class="event">' +
+          time +
+          '<div class="event-body">' +
+            '<div class="event-title">' + esc(e.title) + '</div>' +
+            '<div class="event-meta">' + calTag(e.calendar) + '<span>' + esc(e.location || '장소 미기재') + '</span></div>' +
+            (e.note ? '<div class="event-note">' + esc(e.note) + '</div>' : '') +
+          '</div>' +
+        '</li>';
+      }).join('');
+      return '<div class="day">' +
+        '<div class="day-head">' +
+          '<span class="day-label">' + esc(day.label) + '</span>' +
+          '<span class="day-date">' + esc(shortDate(day.date)) + ' ' + esc(day.weekday) + '</span>' +
+          '<div class="day-counts">' + chips + '</div>' +
+        '</div>' +
+        '<ul class="events">' + evs + '</ul>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderTasks() {
+    var t = data.tasks;
+    $('#taskCount').textContent = t.overdue.length + '건';
+    var items = t.overdue.map(function (item) {
+      var d = daysBetween(item.due, data.date);
+      var due = shortDate(item.due) + (d > 0 ? ' · ' + d + '일 경과' : (d === 0 ? ' · 오늘' : ''));
+      return '<li class="task' + (isDone(item.id) ? ' is-done' : '') + '" data-item="' + esc(item.id) + '">' +
+        tickBtn(item.id, item.title) +
+        '<div class="task-body">' +
+          '<div class="task-title">' + esc(item.title) + '</div>' +
+          '<div class="task-meta"><span class="due">' + esc(due) + '</span>' +
+            (item.note ? '<span>' + esc(item.note) + '</span>' : '') +
+          '</div>' +
+        '</div>' +
+      '</li>';
+    }).join('');
+
+    $('#tasksBody').innerHTML =
+      '<div class="task-day"><span class="pill ok">마감 없음</span>' + esc(t.todayDueLabel) + '</div>' +
+      '<div class="task-sub">기한 경과 미완료 <em>' + t.overdue.length + '건</em></div>' +
+      '<ul class="tasks">' + items + '</ul>' +
+      '<p class="fineprint">' + esc(t.unclassified) + '</p>';
+  }
+
+  function renderWeather() {
+    var w = data.weather;
+    $('#wxLoc').textContent = w.location;
+    $('#weatherBody').innerHTML =
+      '<div class="wx-now">' +
+        '<div class="wx-temp">' + esc(w.temp) + '<span>°C</span></div>' +
+        '<div class="wx-now-body">' +
+          '<div class="wx-cond">' + esc(w.condition) + '</div>' +
+          '<div class="wx-hl">최고 ' + esc(w.high) + '°C<span class="sep">/</span>최저 ' + esc(w.low) + '°C</div>' +
+          '<div class="wx-facts">습도 ' + esc(w.humidity) + '% · ' + esc(w.wind) + '</div>' +
+        '</div>' +
+        '<div class="wx-time">' + esc(w.observedAt) + ' 기준</div>' +
+      '</div>' +
+      '<dl class="wx-rows">' +
+        '<div><dt>특보</dt><dd>' + esc(w.alerts.label) + ' <span class="pill ok">' + esc(w.alerts.status) + '</span><small>' + esc(w.alerts.note) + '</small></dd></div>' +
+        '<div><dt>강수</dt><dd><b>' + esc(w.precip.summary) + '</b><small>' + esc(w.precip.detail) + '</small></dd></div>' +
+        '<div><dt>대기질</dt><dd>PM10 <span class="pill plain">' + esc(w.air.pm10) + '</span> · PM2.5 <span class="pill plain">' + esc(w.air.pm25) + '</span><small>' + esc(w.air.note) + '</small></dd></div>' +
+      '</dl>';
+  }
+
+  function renderMail() {
+    var m = data.mail;
+    $('#mailCount').textContent = m.items.length + '건';
+    $('#mailMeta').textContent = m.account + ' · ' + m.window;
+    $('#mailBody').innerHTML =
+      '<div class="mails">' + m.items.map(function (item) {
+        return '<article class="mail-item">' +
+          '<div class="mail-top">' +
+            '<span class="mail-sender">' + esc(item.sender) + '</span>' +
+            '<span class="mail-addr">' + esc(item.address) + '</span>' +
+            '<span class="mail-time">' + esc(item.time) + '</span>' +
+          '</div>' +
+          '<div class="mail-subject">' + esc(item.subject) + (item.count > 1 ? ' <span class="pill plain">' + item.count + '건</span>' : '') + '</div>' +
+          '<p class="mail-summary">' + esc(item.summary) + '</p>' +
+          '<p class="mail-action"><span class="pill warn">' + esc(item.tag) + '</span><span>' + esc(item.action) + '</span></p>' +
+        '</article>';
+      }).join('') + '</div>' +
+      '<p class="fineprint">제외: ' + esc(m.excluded) + '</p>';
+  }
+
+  function renderCheckpoints() {
+    $('#checkList').innerHTML = data.checkpoints.map(function (c) {
+      return '<li class="chk' + (isDone(c.id) ? ' is-done' : '') + '" data-item="' + esc(c.id) + '">' +
+        tickBtn(c.id, c.label) +
+        '<div class="chk-body">' +
+          '<div class="chk-label">' + esc(c.label) + '</div>' +
+          '<div class="chk-meta"><span class="pill ' + tonePill(c.tone) + '">' + esc(c.when) + '</span><span>' + esc(c.basis) + '</span></div>' +
+        '</div>' +
+      '</li>';
+    }).join('');
+  }
+
+  function renderMeta() {
+    $('#metaPriority').innerHTML = metaHTML(progress(data.priority.map(function (p) { return p.id; })), '지과장 브리핑 기준');
+    $('#metaTasks').innerHTML = metaHTML(progress(data.tasks.overdue.map(function (t) { return t.id; })), 'Google Tasks');
+    $('#metaCheck').innerHTML = metaHTML(progress(data.checkpoints.map(function (c) { return c.id; })), '원문에서 정리');
+  }
+
+  function renderFoot() {
+    var s = data.source || {};
+    var parts = [];
+    if (s.driveUrl) parts.push('원문 <a href="' + esc(s.driveUrl) + '" target="_blank" rel="noopener">' + esc(s.name || '아침 브리핑') + ' (Google 문서)</a>');
+    if (s.folder) parts.push(esc(s.folder));
+    parts.push('피클 시안');
+    $('#foot').innerHTML = parts.join('<span class="dot">·</span>');
+  }
+
+  /* ---------- raw markdown → html ---------- */
+  function mdToHtml(md) {
+    var lines = String(md || '').replace(/\r/g, '').split('\n');
+    var html = '', inUl = false, inOl = false;
+    function closeAll() {
+      if (inUl) { html += '</ul>'; inUl = false; }
+      if (inOl) { html += '</ol>'; inOl = false; }
+    }
+    lines.forEach(function (raw) {
+      var line = raw.replace(/\s+$/, '');
+      if (!line.trim()) { closeAll(); return; }
+      if (line.indexOf('## ') === 0) { closeAll(); html += '<h2>' + esc(line.slice(3)) + '</h2>'; return; }
+      if (line.indexOf('# ') === 0) { closeAll(); html += '<h1>' + esc(line.slice(2)) + '</h1>'; return; }
+      var mUl = line.match(/^(\s*)-\s+(.*)$/);
+      if (mUl) {
+        if (inOl) { html += '</ol>'; inOl = false; }
+        if (!inUl) { html += '<ul>'; inUl = true; }
+        var sub = mUl[1].length >= 2;
+        html += '<li' + (sub ? ' class="sub"' : '') + '>' + esc(mUl[2]) + '</li>';
+        return;
+      }
+      var mOl = line.match(/^\s*\d+\.\s+(.*)$/);
+      if (mOl) {
+        if (inUl) { html += '</ul>'; inUl = false; }
+        if (!inOl) { html += '<ol>'; inOl = true; }
+        html += '<li>' + esc(mOl[1]) + '</li>';
+        return;
+      }
+      closeAll();
+      html += '<p>' + esc(line) + '</p>';
+    });
+    closeAll();
+    return html;
+  }
+
+  /* ---------- drawer ---------- */
+  var lastFocus = null;
+  var drawer = $('#drawer');
+  var scrim = $('#scrim');
+
+  function openDrawer() {
+    if (!data) return;
+    lastFocus = document.activeElement;
+    $('#drawerMd').innerHTML = mdToHtml(data.raw || '');
+    $('#drawerSub').textContent = data.date + ' (' + data.weekday + ') · ' + data.author + ' ' + data.generatedTime;
+    var s = data.source || {};
+    $('#drawerFoot').innerHTML = (s.driveUrl
+      ? '<a class="btn sm" href="' + esc(s.driveUrl) + '" target="_blank" rel="noopener">Google 문서에서 열기</a>'
+      : '') + '<span class="drawer-foot-note">' + esc(s.folder || '') + '</span>';
+    scrim.hidden = false;
+    requestAnimationFrame(function () { scrim.classList.add('is-on'); });
+    drawer.classList.add('is-on');
+    drawer.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('is-locked');
+    $('#drawerClose').focus();
+  }
+
+  function closeDrawer() {
+    drawer.classList.remove('is-on', 'is-dragging');
+    drawer.style.transform = '';
+    drawer.setAttribute('aria-hidden', 'true');
+    scrim.classList.remove('is-on');
+    setTimeout(function () { if (!drawer.classList.contains('is-on')) scrim.hidden = true; }, 220);
+    document.body.classList.remove('is-locked');
+    if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
+  }
+
+  $('#rawBtn').addEventListener('click', openDrawer);
+  $('#drawerClose').addEventListener('click', closeDrawer);
+  scrim.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && drawer.classList.contains('is-on')) { closeDrawer(); return; }
+    if (e.key === 'Tab' && drawer.classList.contains('is-on')) {
+      var f = $$('button, a[href]', drawer).filter(function (el) { return el.offsetParent !== null; });
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  /* swipe / drag close */
+  var drag = null;
+  var head = $('#drawerHead');
+  head.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('button')) return;
+    drag = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
+    try { head.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  head.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    var mobile = window.matchMedia('(max-width: 700px)').matches;
+    if (mobile) {
+      if (dy > 0 && dy > Math.abs(dx)) { drawer.classList.add('is-dragging'); drawer.style.transform = 'translateY(' + dy + 'px)'; }
+    } else {
+      if (dx > 0 && dx > Math.abs(dy)) { drawer.classList.add('is-dragging'); drawer.style.transform = 'translateX(' + dx + 'px)'; }
+    }
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    var dt = Math.max(1, Date.now() - drag.t);
+    var mobile = window.matchMedia('(max-width: 700px)').matches;
+    var far = mobile ? (dy > 90 || (dy > 30 && dy / dt > 0.5)) : (dx > 90 || (dx > 30 && dx / dt > 0.5));
+    drag = null;
+    drawer.classList.remove('is-dragging');
+    if (far) closeDrawer(); else drawer.style.transform = '';
+  }
+  head.addEventListener('pointerup', endDrag);
+  head.addEventListener('pointercancel', endDrag);
+
+  /* ---------- delegated clicks ---------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('[data-tick]') : null;
+    if (t) toggleCheck(t.getAttribute('data-tick'));
+  });
+
+  /* ---------- boot ---------- */
+  fetch('data/briefing.json', { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (json) {
+      data = json;
+      checkKey = 'morning-briefing-check-' + data.date;
+      checkState = loadChecks();
+      renderHero();
+      renderPriority();
+      renderCalendars();
+      renderTasks();
+      renderWeather();
+      renderMail();
+      renderCheckpoints();
+      renderMeta();
+      renderFoot();
+      document.title = '아침 브리핑 · ' + data.date.replace(/-/g, '.') + ' ' + data.weekday;
+    })
+    .catch(function (err) {
+      $('#errorBox').hidden = false;
+      $('#errorMsg').textContent = String(err && err.message ? err.message : err);
+      $('#brandSub').textContent = '데이터를 불러오지 못했습니다';
+    });
+})();
+</script>
+</body>
+</html>
